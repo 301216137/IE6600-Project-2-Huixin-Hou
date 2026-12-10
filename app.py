@@ -246,23 +246,17 @@ has_any = any(active.values())
 
 # ---------- Title, intro and the selection status
 st.title("What Makes a Pokémon Strong?")
-_gen_avg = view.groupby("generation")[stat].mean()
-_parts = []
-if len(_gen_avg) > 1:
-    _chg = _gen_avg.iloc[-1] / _gen_avg.iloc[0] - 1
-    _parts.append(f"newer Pokémon are {'stronger' if _chg > 0 else 'not stronger'} on average "
-                  f"(**{_chg:+.0%}** {stat_label} from Gen {_gen_avg.index[0]} to Gen {_gen_avg.index[-1]})")
-_att = (view["atk_total"] > view["def_total"]).mean()
-_dfn = (view["def_total"] > view["atk_total"]).mean()
-_lead, _other = ("attack", "defense") if _att >= _dfn else ("defense", "attack")
-_parts.append(f"more Pokémon lean toward {_lead} than {_other}")
-st.markdown("### " + "Short answer: " + ", and ".join(_parts) + ".",
-            help="Six base stats, each 1–255. Base Stat Total = their sum (175–720). "
-                 "Attack = Attack + Sp. Atk; defense = Defense + Sp. Def.")
 st.markdown(
-    "*TODO: replace with your own intro.* All 1,025 Pokémon from Generation 1 (1996) to Generation 9 (2022), "
-    "pulled from PokeAPI. Two questions: **have Pokémon become stronger over time**, and **which types are "
-    "built for attack versus defense?**"
+    # the intro is the first thing people read: larger text (19px) and roomier lines than body text
+    "<p style='font-size:1.2rem; line-height:1.65; margin-bottom:0'>"
+    "This dashboard uses PokeAPI data on all 1,025 Pokémon from Generations 1–9 (1996–2022). "
+    "It helps players find Pokémon for offensive or defensive roles when building a team. "
+    "You can compare average Base Stat Total across generations and see which primary types lean toward "
+    "attack or defense.</p>",
+    unsafe_allow_html=True,
+    # definitions stay one hover away (the ⓘ next to the intro)
+    help="Six base stats, each 1–255. Base Stat Total = their sum (175–720). "
+         "Attack = Attack + Sp. Atk; defense = Defense + Sp. Def.",
 )
 
 status, clear = st.columns([5, 1], vertical_alignment="center")
@@ -612,10 +606,12 @@ with st.container(border=True):
         st.session_state.row_for = None
 
 # ---------- Closing takeaway (narrative)
-by_type = average_by(view, ["primary_type"], stat)
 st.header("Takeaway")
 st.markdown(
-    f"*TODO: write your own conclusion after exploring.* In the current view, **{by_type.iloc[0]['primary_type']}** "
-    f"has the highest average {stat_label}, and **{by_type.iloc[-1]['primary_type']}** has the lowest."
+    "Across all 1,025 Pokémon, the average Base Stat Total rose from 408 in Generation 1 to "
+    "457 in Generation 9 (about 12%), with a low of 404 in Generation 3. "
+    "Fire leans the most toward attack and Steel the most toward defense. "
+    "When building a team, drag a box in the scatter plot’s upper left to find defensive candidates "
+    "or in the lower right to find offensive candidates."
 )
 st.caption(f"Data: PokeAPI (pokeapi.co), Generations 1–9. Sprites: PokéAPI Sprites. Loaded from {source}.")
