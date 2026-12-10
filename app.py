@@ -17,6 +17,8 @@ import pandas as pd
 import streamlit as st
 
 st.set_page_config(page_title="What Makes a Pokémon Strong?", layout="wide")
+# Accessibility: captions default to 60% opacity (3.9:1, below WCAG AA 4.5:1); 85% gives 8.5:1
+st.markdown("<style>[data-testid='stCaptionContainer']{opacity:0.85;}</style>", unsafe_allow_html=True)
 
 # ---------- Palette: blue + ochre orange (BrBG) + magenta (PiYG), all colorblind safe and >= 3:1 on white; plus grays
 BLUE = "#0072B2"        # the full filtered view
@@ -24,6 +26,8 @@ ORANGE = "#bf812d"      # the brushed selection (ColorBrewer BrBG ochre: 3.3:1 o
 LOOKUP = "#c51b7d"      # the one Pokémon you looked up (magenta, ColorBrewer PiYG)
 GRAY = "#A0A4AA"        # context: points outside the brush, the faint "all in view" backdrop
 REF = "#4D4D4D"         # every reference line/tick: "the average before your selection"
+TEXT = "#2F2D2B"        # all text, in charts too: the same near-black as the page (13.7:1 on white)
+FONT = "Source Sans, sans-serif"  # one font everywhere: Streamlit's own, reused by every chart
 
 STATS = {
     "Base Stat Total": "base_stat_total",
@@ -46,8 +50,10 @@ def chart_title(text, help=None):
 
 def clean(chart, x_grid=False):
     """High data-ink ratio (Session 23 heuristic 5): no chart border, no gridlines that don't help reading."""
-    return chart.configure_view(stroke=None).configure_axisX(grid=x_grid).configure_axis(
-        labelFontSize=12, titleFontSize=12, gridColor="#E6E6E6")
+    return chart.configure(font=FONT).configure_view(stroke=None).configure_axisX(grid=x_grid).configure_axis(
+        labelFontSize=14, titleFontSize=14, labelColor=TEXT, titleColor=TEXT, titleFontWeight="normal",
+        gridColor="#E6E6E6").configure_text(fontSize=13, color=TEXT).configure_legend(
+        labelFontSize=14, titleFontSize=14, labelColor=TEXT, titleColor=TEXT)
 
 
 # ---------- Data: read from S3 once, then reuse the cached copy on every widget change
@@ -372,7 +378,7 @@ with row1_left:
                  alt.Tooltip("avg:Q", title=f"Average {stat_label}", format=".1f"),
                  alt.Tooltip("count:Q", title="Pokémon")],
     ).add_params(pick_gen)
-    labels = alt.Chart(trend).mark_text(dy=-16, fontWeight="bold", color="#333").encode(
+    labels = alt.Chart(trend).mark_text(dy=-16, fontWeight="bold", color=TEXT).encode(
         x=x_year, y=y_avg, text="label:N")
     chart = line + dots + labels
     if sel_gen is None and len(trend) > 1:  # narrative callout: name the extremes so the trend reads at a glance
@@ -384,13 +390,13 @@ with row1_left:
                               "dy": [-14, 16]})
         for _, n in notes.iterrows():
             chart = chart + alt.Chart(notes[notes["note"] == n["note"]]).mark_text(
-                dy=int(n["dy"]), fontSize=11, color="#333", align="right" if n["gen_year"] > 2015 else "left"
+                dy=int(n["dy"]), fontSize=13, color=TEXT, align="right" if n["gen_year"] > 2015 else "left"
             ).encode(x=x_year, y=y_avg, text="note:N")
     if trend_filtered:  # all Pokémon in view as a gray reference line
         base_trend = average_by(view, ["generation", "gen_year"], stat)
         end = base_trend.sort_values("generation").tail(1)  # name the dashed line right on the chart
         chart = (alt.Chart(base_trend).mark_line(color=REF, strokeDash=[4, 3], strokeWidth=1.5).encode(x=x_year, y=y_avg)
-                 + alt.Chart(end).mark_text(align="right", dx=-6, dy=-10, fontSize=11, color=REF).encode(
+                 + alt.Chart(end).mark_text(align="right", dx=-6, dy=-10, fontSize=13, color=REF).encode(
                      x=x_year, y=y_avg, text=alt.value("dashed = all Pokémon")) + chart)
     chart_title(f"Trend: average {stat_label} by generation", help="Click a point to select that generation.")
     st.altair_chart(clean(chart.properties(height=260)),
@@ -422,7 +428,7 @@ with row1_right:
         tooltip=[alt.Tooltip("range:N", title=f"{stat_label} range (click to select)"),
                  alt.Tooltip("count:Q", title="Pokémon")],
     ).add_params(pick_bin)
-    chart = bars + alt.Chart(hist).mark_text(dy=-8, fontWeight="bold", color="#333").encode(
+    chart = bars + alt.Chart(hist).mark_text(dy=-8, fontWeight="bold", color=TEXT).encode(
         x=alt.X("mid:Q", scale=alt.Scale(domain=[lo, hi])), y=y_cnt, text="label:N"
     ).transform_calculate(mid=f"datum.bin_start + {step / 2}")
     if stat == "base_stat_total" and not has_any:  # narrative callout: the two peaks (whole view only)
@@ -432,7 +438,7 @@ with row1_right:
             peaks["mid"] = peaks["bin_start"] + step / 2
             peaks["note"] = [f"≈{peaks['bin_start'].iloc[0]:.0f}\nmostly first stages",
                              f"≈{peaks['bin_start'].iloc[1]:.0f}\nmostly final forms"]
-            chart = chart + alt.Chart(peaks).mark_text(dy=-22, lineBreak="\n", fontSize=11, color="#333").encode(
+            chart = chart + alt.Chart(peaks).mark_text(dy=-22, lineBreak="\n", fontSize=13, color=TEXT).encode(
                 x=alt.X("mid:Q", scale=alt.Scale(domain=[lo, hi])), y=y_cnt, text="note:N")
     filtered = any(active[k] for k in ("gen", "type", "box"))
     if filtered:  # all Pokémon in view as a faint backdrop
@@ -503,12 +509,12 @@ with row2_left:
         x=alt.X("atk_total:Q", scale=x_sc), y=alt.Y("def_total:Q", scale=y_sc))
     for _, sd in side.iterrows():
         guide = guide + alt.Chart(side[side["note"] == sd["note"]]).mark_text(
-            align=sd["align"], fontSize=11, color="#333").encode(
+            align=sd["align"], fontSize=13, color=TEXT).encode(
             x=alt.X("atk_total:Q", scale=x_sc), y=alt.Y("def_total:Q", scale=y_sc), text="note:N")
     top = view.nlargest(2, "def_total")                    # name a lone outlier so the empty space is explained
     if len(top) == 2 and top["def_total"].iloc[0] > 1.25 * top["def_total"].iloc[1] and not (
             lookup_in_view and lookup["id"] == top["id"].iloc[0]):
-        guide = guide + alt.Chart(top.head(1)).mark_text(align="left", dx=8, fontSize=11, color="#555").encode(
+        guide = guide + alt.Chart(top.head(1)).mark_text(align="left", dx=8, fontSize=13, color=TEXT).encode(
             x=alt.X("atk_total:Q", scale=x_sc), y=alt.Y("def_total:Q", scale=y_sc),
             text=alt.value(f"{top['name'].iloc[0]} (outlier)"))
     scatter = guide + scatter
@@ -562,12 +568,12 @@ with row2_right:
     ).add_params(pick_type)
     if filtered:
         chart = chart + base.mark_tick(color=REF, thickness=2, size=14).encode(x=alt.X("avg_all:Q", scale=x_scale))
-    chart = chart + base.transform_filter("!datum.is_me").mark_text(align="left", dx=5, fontSize=11, color="#444").encode(
+    chart = chart + base.transform_filter("!datum.is_me").mark_text(align="left", dx=5, fontSize=13, color=TEXT).encode(
         x=alt.X("label_x:Q", scale=x_scale), text="label:N")
     if lookup is not None:
         me_bar = base.transform_filter("datum.is_me")
         chart = chart + me_bar.mark_text(
-            align="left", dx=5, fontSize=11, fontWeight="bold", color=LOOKUP).encode(
+            align="left", dx=5, fontSize=13, fontWeight="bold", color=LOOKUP).encode(
             x=alt.X("label_x:Q", scale=x_scale), text="label:N")
     chart_title(f"Comparison: average {stat_label} by primary type",
                 help="Each Pokémon counts once, under its primary (first) type: a Fire/Flying Pokémon counts as Fire. n = number of Pokémon behind each average. Click a bar to select that type.")
