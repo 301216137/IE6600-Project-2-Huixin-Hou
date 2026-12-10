@@ -504,6 +504,9 @@ with row2_left:
     diag = pd.DataFrame({"atk_total": [0, m], "def_total": [0, m]})
     guide = alt.Chart(diag).mark_line(color=REF, strokeDash=[4, 3], strokeWidth=1.2).encode(
         x=alt.X("atk_total:Q", scale=x_sc), y=alt.Y("def_total:Q", scale=y_sc))
+    grp = linked if len(linked) else view                  # the shares behind the short answer, for the caption
+    pct_def = (grp["def_total"] > grp["atk_total"]).mean()
+    pct_atk = (grp["atk_total"] > grp["def_total"]).mean()
     top = view.nlargest(2, "def_total")                    # name a lone outlier so the empty space is explained
     if len(top) == 2 and top["def_total"].iloc[0] > 1.25 * top["def_total"].iloc[1] and not (
             lookup_in_view and lookup["id"] == top["id"].iloc[0]):
@@ -526,7 +529,8 @@ with row2_left:
 
     st.altair_chart(clean(scatter.properties(height=CHART_H), x_grid=True),
                     on_select=mark_clicked_dot, key=KEYS["scatter"], width="stretch")
-    st.caption("Dots above the dashed line lean defensive; dots below it lean offensive."
+    st.caption(f"Above the dashed line: {pct_def:.0%} of Pokémon (defense > attack). "
+               f"Below it: {pct_atk:.0%} (attack > defense). The rest have equal attack and defense."
                + (f" Magenta ring = {lookup_name}." if lookup_in_view else ""))
 
 with row2_right:
