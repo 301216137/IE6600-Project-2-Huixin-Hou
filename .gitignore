@@ -1,0 +1,13 @@
+# Never commit credentials
+.env
+.streamlit/secrets.toml
+*accessKeys*.csv
+*credentials*
+
+# Data lives in S3, not in the repo
+data/
+
+# Local environment
+.venv/
+__pycache__/
+.DS_Store

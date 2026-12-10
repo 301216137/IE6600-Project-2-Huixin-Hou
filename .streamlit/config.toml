@@ -1,0 +1,3 @@
+[theme]
+# Match the app's palette instead of Streamlit's default red
+primaryColor = "#0072B2"
