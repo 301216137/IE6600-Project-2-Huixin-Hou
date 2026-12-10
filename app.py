@@ -292,7 +292,9 @@ clear.button("Clear selection", on_click=clear_selection, disabled=not (has_any 
 n_sel, n_view = len(linked), len(view)
 k1, k2, k3, k4 = st.columns(4)
 k1.metric("Pokémon selected", f"{n_sel:,}",
-          f"{n_sel / n_view:.0%} of {n_view:,} in view" if has_any else "no clicks yet: all in view",
+          (f"{n_sel / n_view:.0%} of {n_view:,} in view" if has_any
+           else f"{n_view / len(df):.0%} of all {len(df):,}" if n_view < len(df)
+           else "all Pokémon"),
           delta_color="off", delta_arrow="off", border=True,
           help="Pokémon left after the sidebar filters and your chart clicks.")
 if n_sel:
