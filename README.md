@@ -2,7 +2,7 @@
 
 IE 6600 Project 2: an interactive Streamlit dashboard of all 1,025 Pokémon (Generations 1–9).
 
-**Live app:** _add the Render URL here_
+**Live app:** https://ie6600-project-2-huixin-hou.onrender.com/
 (free Render instance: the first load after inactivity may take longer)
 
 ## Questions
