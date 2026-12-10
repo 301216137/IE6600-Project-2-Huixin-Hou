@@ -255,8 +255,7 @@ if len(_gen_avg) > 1:
 _att = (view["atk_total"] > view["def_total"]).mean()
 _dfn = (view["def_total"] > view["atk_total"]).mean()
 _lead, _other = ("attack", "defense") if _att >= _dfn else ("defense", "attack")
-_parts.append(f"more Pokémon lean toward {_lead} than {_other} "
-              f"(**{max(_att, _dfn):.0%}** vs. **{min(_att, _dfn):.0%}**)")
+_parts.append(f"more Pokémon lean toward {_lead} than {_other}")
 st.markdown("### " + "Short answer: " + ", and ".join(_parts) + ".",
             help="Six base stats, each 1–255. Base Stat Total = their sum (175–720). "
                  "Attack = Attack + Sp. Atk; defense = Defense + Sp. Def.")
@@ -290,7 +289,7 @@ clear.button("Clear selection", on_click=clear_selection, disabled=not (has_any 
 
 # ---------- KPI row: numbers for the current selection, compared with everything in view
 n_sel, n_view = len(linked), len(view)
-k1, k2, k3, k4 = st.columns(4)
+k1, k2, k4 = st.columns(3)
 k1.metric("Pokémon selected", f"{n_sel:,}",
           (f"{n_sel / n_view:.0%} of {n_view:,} in view" if has_any
            else f"{n_view / len(df):.0%} of all {len(df):,}" if n_view < len(df)
@@ -316,22 +315,13 @@ if n_sel:
     k2.metric(f"Average {stat_label}", f"{avg_sel:.0f}",
               f"{(avg_sel / avg_base - 1):+.1%} vs. {base_name}" if compared else f"baseline: all {len(df):,} Pokémon",
               delta_color=trend_color(avg_sel - avg_base), delta_arrow="auto" if compared else "off", border=True,
-              help=f"Mean {stat_label} of the selected Pokémon.")
-    def_sel = (linked["def_total"] > linked["atk_total"]).mean()
-    def_base = (base["def_total"] > base["atk_total"]).mean()
-    k3.metric("Defense-leaning", f"{def_sel:.0%}",
-              f"{(def_sel - def_base) * 100:+.0f} pts vs. {base_name}" if compared
-              else f"{int((linked['def_total'] > linked['atk_total']).sum())} of {n_sel:,} Pokémon",
-              delta_color=trend_color(round((def_sel - def_base) * 100)), delta_arrow="auto" if compared else "off", border=True,
-              help="Share with defense (Def + Sp. Def) above attack (Atk + Sp. Atk). "
-                   "Orange ↑ higher, blue ↓ lower. pts = percentage points.")
+              help=f"Mean {stat_label} of the selected Pokémon. Orange ↑ higher, blue ↓ lower than the comparison.")
     k4.metric(f"Highest {stat_label}", best["name"],
               f"{best[stat]:.0f} ({best['primary_type']}) vs. average {avg_sel:.0f}",
               delta_color="off", delta_arrow="off", border=True,
               help=f"Strongest selected Pokémon by {stat_label}, next to the selection's average.")
 else:
     k2.metric(f"Average {stat_label}", "–", border=True)
-    k3.metric("Defense-leaning", "–", border=True)
     k4.metric(f"Highest {stat_label}", "–", border=True)
 
 # Shared helpers. Redundant encoding (Session 18): selected marks are orange AND bigger/labelled with ✓,
@@ -504,9 +494,6 @@ with row2_left:
     diag = pd.DataFrame({"atk_total": [0, m], "def_total": [0, m]})
     guide = alt.Chart(diag).mark_line(color=REF, strokeDash=[4, 3], strokeWidth=1.2).encode(
         x=alt.X("atk_total:Q", scale=x_sc), y=alt.Y("def_total:Q", scale=y_sc))
-    grp = linked if len(linked) else view                  # the shares behind the short answer, for the caption
-    pct_def = (grp["def_total"] > grp["atk_total"]).mean()
-    pct_atk = (grp["atk_total"] > grp["def_total"]).mean()
     top = view.nlargest(2, "def_total")                    # name a lone outlier so the empty space is explained
     if len(top) == 2 and top["def_total"].iloc[0] > 1.25 * top["def_total"].iloc[1] and not (
             lookup_in_view and lookup["id"] == top["id"].iloc[0]):
@@ -529,8 +516,8 @@ with row2_left:
 
     st.altair_chart(clean(scatter.properties(height=CHART_H), x_grid=True),
                     on_select=mark_clicked_dot, key=KEYS["scatter"], width="stretch")
-    st.caption(f"Above the dashed line: {pct_def:.0%} of Pokémon (defense > attack). "
-               f"Below it: {pct_atk:.0%} (attack > defense). The rest have equal attack and defense."
+    st.caption("Above the dashed line: defense > attack. Below it: attack > defense. "
+               "On the line: equal."
                + (f" Magenta ring = {lookup_name}." if lookup_in_view else ""))
 
 with row2_right:
