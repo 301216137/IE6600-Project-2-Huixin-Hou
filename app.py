@@ -601,10 +601,12 @@ with st.container(border=True):
         on_select="rerun", selection_mode="single-row",
         key="top10_" + "_".join(map(str, top10["id"])),
         column_config={
-            "rank": st.column_config.NumberColumn("#", width="small"),
+            # every text and number column centered, so the table reads in one alignment
+            "rank": st.column_config.NumberColumn("#", width="small", alignment="center"),
             "image_url": st.column_config.ImageColumn("", width="small"),
-            "shown_name": "Pokémon", "primary_type": "Type",
-            "generation": st.column_config.NumberColumn("Gen", width="small"),
+            "shown_name": st.column_config.TextColumn("Pokémon", alignment="center"),
+            "primary_type": st.column_config.TextColumn("Type", alignment="center"),
+            "generation": st.column_config.NumberColumn("Gen", width="small", alignment="center"),
             stat: st.column_config.ProgressColumn(stat_label, format="%d", min_value=0, max_value=int(df[stat].max())),
         },
     )
