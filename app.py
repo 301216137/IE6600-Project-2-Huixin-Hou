@@ -86,19 +86,19 @@ df = df.assign(atk_total=df["attack"] + df["special_attack"], def_total=df["defe
 # ---------- Sidebar: filters (zoom and filter) and lookup (details on demand)
 st.sidebar.header("Filters")
 stat_label = st.sidebar.selectbox("Stat to compare", list(STATS),
-                                  help="The number every chart, KPI and the Top 10 use. Base Stat Total = sum of all six stats.")
+                                  help="The stat every chart compares. Base Stat Total = sum of the six stats.")
 stat = STATS[stat_label]
 gen_range = st.sidebar.slider("Generations", 1, 9, (1, 9),
-                              help="Generation 1 came out in 1996, Generation 9 in 2022. Narrow the range to zoom in on an era.")
+                              help="Gen 1 (1996) to Gen 9 (2022).")
 sidebar_types = st.sidebar.multiselect("Primary types (leave empty for all)", sorted(df["primary_type"].unique()),
-                                       help="Keep only Pokémon whose primary (first) type is one of these. A Fire/Flying Pokémon counts as Fire.")
+                                       help="Filter by first type: Fire/Flying counts as Fire.")
 include_legends = st.sidebar.toggle("Include Legendary and Mythical", value=True,
-                                   help="As flagged by PokeAPI: 71 Legendary + 23 Mythical Pokémon. They are rare and much stronger than average, so turn this off to compare regular Pokémon only.")
+                                   help="71 Legendary + 23 Mythical: rare and much stronger. Turn off to compare regular Pokémon.")
 
 st.sidebar.header("Look up a Pokémon")
 lookup_name = st.sidebar.selectbox(
     "Type a name", df.sort_values("id")["name"], index=None, placeholder="e.g. Pikachu",
-    key="lookup_name", help="Or click a dot on the scatter plot. The Pokémon is then marked in magenta on every chart.",
+    key="lookup_name", help="Marks one Pokémon in magenta on every chart. Or click a dot on the scatter plot.",
 )
 
 view = df[df["generation"].between(*gen_range)]
@@ -136,11 +136,15 @@ def show_details(p):
         y=alt.Y("stat:N", sort=order, title=None, axis=alt.Axis(labelOverlap=False)),
         tooltip=["stat", "value", alt.Tooltip("average:Q", title="All-Pokémon average", format=".0f")],
     )
-    ticks = alt.Chart(compare).mark_tick(color=REF, thickness=2, size=18).encode(
-        x="average:Q", y=alt.Y("stat:N", sort=order)
-    )
+    # The average tick sits on top of a magenta bar: a white edge under the dark tick keeps it visible (contrast)
+    tick_base = alt.Chart(compare).encode(x="average:Q", y=alt.Y("stat:N", sort=order))
+    ticks = tick_base.mark_tick(color="white", thickness=6, size=22) + tick_base.mark_tick(color=REF, thickness=2.5, size=22)
+    compare["label"] = [f"{v:.0f} (avg {a:.0f})" for v, a in zip(compare["value"], compare["average"])]
+    compare["label_x"] = compare[["value", "average"]].max(axis=1)
+    values = alt.Chart(compare).mark_text(align="left", dx=6).encode(
+        x="label_x:Q", y=alt.Y("stat:N", sort=order), text="label:N")
     st.markdown(f"**{p['name']}'s six stats (magenta) vs. the average of all {len(df):,} Pokémon (dark-gray tick)**")
-    st.altair_chart(clean((bars + ticks).properties(height=230)), width="stretch")
+    st.altair_chart(clean((bars + ticks + values).properties(height=230)), width="stretch")
 
 
 
@@ -254,10 +258,8 @@ _lead, _other = ("attack", "defense") if _att >= _dfn else ("defense", "attack")
 _parts.append(f"more Pokémon lean toward {_lead} than {_other} "
               f"(**{max(_att, _dfn):.0%}** vs. **{min(_att, _dfn):.0%}**)")
 st.markdown("### " + "Short answer: " + ", and ".join(_parts) + ".",
-            help="How to read the numbers: every Pokémon has six base stats (HP, Attack, Defense, Special Attack, "
-                 "Special Defense, Speed), each from 1 to 255; higher = stronger. Base Stat Total is the sum of the six, "
-                 "from 175 (Wishiwashi) to 720 (Arceus). Attack vs. defense uses Attack + Sp. Atk and "
-                 "Defense + Sp. Def; the rest of the Pokémon have equal totals.")
+            help="Six base stats, each 1–255. Base Stat Total = their sum (175–720). "
+                 "Attack = Attack + Sp. Atk; defense = Defense + Sp. Def.")
 st.markdown(
     "*TODO: replace with your own intro.* All 1,025 Pokémon from Generation 1 (1996) to Generation 9 (2022), "
     "pulled from PokeAPI. Two questions: **have Pokémon become stronger over time**, and **which types are "
@@ -284,7 +286,7 @@ if lookup is not None:
 if status_text:
     status.markdown(status_text.strip())
 clear.button("Clear selection", on_click=clear_selection, disabled=not (has_any or lookup is not None), width="stretch",
-             help="Clears every chart selection and the magenta mark of the looked-up Pokémon.")
+             help="Clears all chart selections and the magenta mark.")
 
 # ---------- KPI row: numbers for the current selection, compared with everything in view
 n_sel, n_view = len(linked), len(view)
@@ -292,7 +294,7 @@ k1, k2, k3, k4 = st.columns(4)
 k1.metric("Pokémon selected", f"{n_sel:,}",
           f"{n_sel / n_view:.0%} of {n_view:,} in view" if has_any else "no clicks yet: all in view",
           delta_color="off", delta_arrow="off", border=True,
-          help="Pokémon that pass the sidebar filters AND every click or brush on the charts.")
+          help="Pokémon left after the sidebar filters and your chart clicks.")
 if n_sel:
     # Context for every number (Session 23 heuristic 6): compare with the view when a chart selection is
     # active, otherwise with all 1,025 Pokémon. With no filters at all, the numbers ARE the baseline.
@@ -312,23 +314,19 @@ if n_sel:
     k2.metric(f"Average {stat_label}", f"{avg_sel:.0f}",
               f"{(avg_sel / avg_base - 1):+.1%} vs. {base_name}" if compared else f"baseline: all {len(df):,} Pokémon",
               delta_color=trend_color(avg_sel - avg_base), delta_arrow="auto" if compared else "off", border=True,
-              help=f"Mean {stat_label} of the selected Pokémon. Compared with all in view after a chart selection, "
-                   f"otherwise with all {len(df):,} Pokémon.")
+              help=f"Mean {stat_label} of the selected Pokémon.")
     def_sel = (linked["def_total"] > linked["atk_total"]).mean()
     def_base = (base["def_total"] > base["atk_total"]).mean()
     k3.metric("Defense-leaning", f"{def_sel:.0%}",
               f"{(def_sel - def_base) * 100:+.0f} pts vs. {base_name}" if compared
               else f"{int((linked['def_total'] > linked['atk_total']).sum())} of {n_sel:,} Pokémon",
               delta_color=trend_color(round((def_sel - def_base) * 100)), delta_arrow="auto" if compared else "off", border=True,
-              help="Share of the selected Pokémon whose total defense (Defense + Sp. Def) is higher than their "
-                   "total attack (Attack + Sp. Atk). "
-                   "Higher = a more defensive group. pts = percentage points. "
-                   "Orange ↑ = higher than the comparison, blue ↓ = lower.")
+              help="Share with defense (Def + Sp. Def) above attack (Atk + Sp. Atk). "
+                   "Orange ↑ higher, blue ↓ lower. pts = percentage points.")
     k4.metric(f"Highest {stat_label}", best["name"],
-              f"{best[stat]:.0f} ({best['primary_type']}) · +{best[stat] - avg_sel:.0f} vs. avg",
+              f"{best[stat]:.0f} ({best['primary_type']}) vs. average {avg_sel:.0f}",
               delta_color="off", delta_arrow="off", border=True,
-              help=f"The selected Pokémon with the highest {stat_label}, and how far it is above "
-                   f"the average of the selected Pokémon ({avg_sel:.0f}).")
+              help=f"Strongest selected Pokémon by {stat_label}, next to the selection's average.")
 else:
     k2.metric(f"Average {stat_label}", "–", border=True)
     k3.metric("Defense-leaning", "–", border=True)
@@ -398,7 +396,7 @@ with row1_left:
         chart = (alt.Chart(base_trend).mark_line(color=REF, strokeDash=[4, 3], strokeWidth=1.5).encode(x=x_year, y=y_avg)
                  + alt.Chart(end).mark_text(align="right", dx=-6, dy=-10, fontSize=13, color=REF).encode(
                      x=x_year, y=y_avg, text=alt.value("dashed = all Pokémon")) + chart)
-    chart_title(f"Trend: average {stat_label} by generation", help="Click a point to select that generation.")
+    chart_title(f"Trend: average {stat_label} by generation", help="Click a point to select a generation.")
     st.altair_chart(clean(chart.properties(height=260)),
                     on_select="rerun", key=KEYS["trend"], width="stretch")
     st.caption(f"Each point = the average {stat_label} of one generation (the y-axis starts above zero)."
@@ -450,7 +448,7 @@ with row1_right:
             x=alt.X("x:Q", scale=alt.Scale(domain=[lo, hi]))
         ) + alt.Chart(rule).mark_text(align="left", dx=5, color=LOOKUP, fontWeight="bold").encode(
             x=alt.X("x:Q", scale=alt.Scale(domain=[lo, hi])), y=alt.value(10), text="name:N")
-    chart_title(f"Distribution: how many Pokémon at each {stat_label}", help="Click a bar to select that range.")
+    chart_title(f"Distribution: how many Pokémon at each {stat_label}", help="Click a bar to select a range.")
     st.altair_chart(clean(chart.properties(height=260)),
                     on_select="rerun", key=KEYS["hist"], width="stretch")
     st.caption("Each bar = how many Pokémon fall in that range."
@@ -489,7 +487,7 @@ with row2_left:
         size=alt.condition(alt.datum.selected, alt.value(50), alt.value(20)) if has_any else alt.value(30),
         opacity=alt.condition(alt.datum.selected, alt.value(0.85), alt.value(0.3)) if has_any else alt.value(0.3 if lookup_in_view else 0.55),
         order=alt.Order("selected:Q"),
-        tooltip=[alt.Tooltip("name:N", title="Pokémon (click for details)"),
+        tooltip=[alt.Tooltip("name:N", title="Pokémon (click to mark it on every chart)"),
                  alt.Tooltip("primary_type:N", title="Type"),
                  alt.Tooltip("generation:O", title="Generation"),
                  alt.Tooltip("atk_total:Q", title="Total attack"),
@@ -502,15 +500,8 @@ with row2_left:
     ).add_params(brush, pick_dot)
     m = min(x_max, y_max)                                   # the equal line, inside the plot
     diag = pd.DataFrame({"atk_total": [0, m], "def_total": [0, m]})
-    side = pd.DataFrame({"atk_total": [x_max * 0.03, x_max * 0.97], "def_total": [y_max * 0.80, y_max * 0.04],
-                         "note": ["↖ more defense than attack", "more attack than defense ↘"],
-                         "align": ["left", "right"]})
     guide = alt.Chart(diag).mark_line(color=REF, strokeDash=[4, 3], strokeWidth=1.2).encode(
         x=alt.X("atk_total:Q", scale=x_sc), y=alt.Y("def_total:Q", scale=y_sc))
-    for _, sd in side.iterrows():
-        guide = guide + alt.Chart(side[side["note"] == sd["note"]]).mark_text(
-            align=sd["align"], fontSize=13, color=TEXT).encode(
-            x=alt.X("atk_total:Q", scale=x_sc), y=alt.Y("def_total:Q", scale=y_sc), text="note:N")
     top = view.nlargest(2, "def_total")                    # name a lone outlier so the empty space is explained
     if len(top) == 2 and top["def_total"].iloc[0] > 1.25 * top["def_total"].iloc[1] and not (
             lookup_in_view and lookup["id"] == top["id"].iloc[0]):
@@ -524,7 +515,7 @@ with row2_left:
         scatter = scatter + me.mark_point(size=500, filled=False, strokeWidth=3, color=LOOKUP) + me.mark_text(
             align="left", dx=14, dy=-10, fontWeight="bold", color=LOOKUP).encode(text="name:N")
     chart_title("Relationship: total attack vs. total defense",
-                help="Each axis adds the physical and the special stat, because a Pokémon can attack or defend with either. Drag a box to select a group (every chart follows); double-click to clear. Click one dot to mark that Pokémon in magenta on every chart.")
+                help="Each axis = physical + special stat. Drag a box to select; double-click to clear; click a dot to mark it.")
     def mark_clicked_dot(key=KEYS["scatter"]):
         """Single click on a dot = mark that Pokémon on every chart (the same as typing its name in the sidebar)."""
         points = (st.session_state.get(key) or {}).get("selection", {}).get("pick_dot") or []
@@ -576,13 +567,13 @@ with row2_right:
             align="left", dx=5, fontSize=13, fontWeight="bold", color=LOOKUP).encode(
             x=alt.X("label_x:Q", scale=x_scale), text="label:N")
     chart_title(f"Comparison: average {stat_label} by primary type",
-                help="Each Pokémon counts once, under its primary (first) type: a Fire/Flying Pokémon counts as Fire. n = number of Pokémon behind each average. Click a bar to select that type.")
+                help="Each Pokémon counts under its first type. n = Pokémon per bar. Click a bar to select a type.")
     st.altair_chart(clean(chart.properties(height=alt.Step(22))),
                     on_select="rerun", key=KEYS["types"], width="stretch")
-    st.caption(f"Strongest to weakest: {order[0]} ({bars['avg_all'].iloc[0]:.0f}) down to {order[-1]} "
-               f"({bars['avg_all'].iloc[-1]:.0f})."
-               + (" Dark-gray tick = the type average for all Pokémon in view, for comparison." if filtered else "")
-               + (f" Magenta bar = {lookup_name}'s type." if lookup is not None else ""))
+    bar_note = ((" Dark-gray tick = the type average for all Pokémon in view, for comparison." if filtered else "")
+                + (f" Magenta bar = {lookup_name}'s type." if lookup is not None else ""))
+    if bar_note:
+        st.caption(bar_note.strip())
 
 # ---------- Group 3: details on demand, the Top 10 of the selection, at the end of the page
 st.subheader(f"Top 10 by {stat_label} in {'your selection' if has_any else 'the current view'}")
