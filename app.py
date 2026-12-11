@@ -328,16 +328,6 @@ def mark_color(selected, picked_any):
 
 # ---------- Group 1 (Gestalt: proximity + common region): how strong are Pokémon, and has it changed?
 st.subheader("How strong are Pokémon, and has that changed over time?")
-_g = view.groupby("generation")[stat].mean()
-if len(_g) > 1:
-    _first, _last = _g.index.min(), _g.index.max()
-    _change = _g.iloc[-1] / _g.iloc[0] - 1
-    _dip = _g.idxmin()
-    st.markdown(
-        f"**In short:** the average {stat_label} went from **{_g.iloc[0]:.0f}** in Gen {_first} to "
-        f"**{_g.iloc[-1]:.0f}** in Gen {_last} (**{_change:+.0%}**)"
-        + (f", but not in a straight line: Gen {_dip} is the lowest ({_g.min():.0f})." if _dip not in (_first, _last) else ".")
-    )
 row1 = st.container(border=True)
 row1_left, row1_right = row1.columns(2, gap="large")
 
@@ -443,15 +433,6 @@ with row1_right:
 
 # ---------- Group 2 (Gestalt: proximity + common region): which types are built for attack or defense?
 st.subheader("How do types differ: attack vs. defense, and overall strength?")
-_lean = (view["def_total"] - view["atk_total"]).groupby(view["primary_type"]).mean().sort_values()
-if len(_lean) >= 2:
-    _dt, _dv = _lean.index[-1], _lean.iloc[-1]   # most defensive type
-    _ot, _ov = _lean.index[0], _lean.iloc[0]     # most offensive type
-    def _side(t, v):
-        return (f"on average **{v:.0f} more defense than attack**" if v > 0
-                else f"on average **{-v:.0f} more attack than defense**")
-    st.markdown(f"**In short:** **{_dt}** is the most defensive type ({_side(_dt, _dv)}). "
-                f"**{_ot}** is the most offensive ({_side(_ot, _ov)}).")
 row2 = st.container(border=True)
 row2_left, row2_right = row2.columns(2, gap="large")
 CHART_H = 400
