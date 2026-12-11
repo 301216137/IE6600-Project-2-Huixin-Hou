@@ -251,7 +251,7 @@ st.markdown(
     "<p style='font-size:1.2rem; line-height:1.65; margin-bottom:0'>"
     "This dashboard uses PokeAPI data on all 1,025 Pokémon from Generations 1–9 (1996–2022). "
     "It helps players find Pokémon for offensive or defensive roles when building a team. "
-    "You can compare average Base Stat Total across generations and see which primary types lean toward "
+    "You can compare Pokémon strength across generations and see which primary types lean toward "
     "attack or defense.</p>",
     unsafe_allow_html=True,
     # definitions stay one hover away (the ⓘ next to the intro)
