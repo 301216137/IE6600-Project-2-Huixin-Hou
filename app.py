@@ -593,7 +593,7 @@ st.header("Takeaway")
 st.markdown(
     "Across all 1,025 Pokémon, the average Base Stat Total rose from 408 in Generation 1 to "
     "457 in Generation 9 (about 12%), with a low of 404 in Generation 3. "
-    "Fire leans the most toward attack and Steel the most toward defense. "
+    "Fire Pokémon mostly sit below the dashed line (more attack than defense), while Steel Pokémon mostly sit above it. "
     "When building a team, drag a box in the scatter plot’s upper left to find defensive candidates "
     "or in the lower right to find offensive candidates."
 )
