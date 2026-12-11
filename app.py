@@ -20,10 +20,10 @@ st.set_page_config(page_title="What Makes a Pokémon Strong?", layout="wide")
 # Accessibility: captions default to 60% opacity (3.9:1, below WCAG AA 4.5:1); 85% gives 8.5:1
 st.markdown("<style>[data-testid='stCaptionContainer']{opacity:0.85;}</style>", unsafe_allow_html=True)
 
-# ---------- Palette: blue + ochre orange (BrBG) + magenta (PiYG), all colorblind safe and >= 3:1 on white; plus grays
+# ---------- Palette: blue + ochre orange (BrBG) + dark red (Reds), all colorblind safe and >= 3:1 on white; plus grays
 BLUE = "#0072B2"        # the full filtered view
 ORANGE = "#bf812d"      # the brushed selection (ColorBrewer BrBG ochre: 3.3:1 on white)
-LOOKUP = "#c51b7d"      # the one Pokémon you looked up (magenta, ColorBrewer PiYG)
+LOOKUP = "#a50f15"      # the one Pokémon you looked up (dark red, ColorBrewer Reds: 7.8:1 on white)
 GRAY = "#A0A4AA"        # context: points outside the brush, the faint "all in view" backdrop
 REF = "#4D4D4D"         # every reference line/tick: "the average before your selection"
 TEXT = "#2F2D2B"        # all text, in charts too: the same near-black as the page (13.7:1 on white)
@@ -98,7 +98,7 @@ include_legends = st.sidebar.toggle("Include Legendary and Mythical", value=True
 st.sidebar.header("Look up a Pokémon")
 lookup_name = st.sidebar.selectbox(
     "Type a name", df.sort_values("id")["name"], index=None, placeholder="e.g. Pikachu",
-    key="lookup_name", help="Marks one Pokémon in magenta on every chart. Or click a dot on the scatter plot.",
+    key="lookup_name", help="Marks one Pokémon in red on every chart. Or click a dot on the scatter plot.",
 )
 
 view = df[df["generation"].between(*gen_range)]
@@ -136,14 +136,14 @@ def show_details(p):
         y=alt.Y("stat:N", sort=order, title=None, axis=alt.Axis(labelOverlap=False)),
         tooltip=["stat", "value", alt.Tooltip("average:Q", title="All-Pokémon average", format=".0f")],
     )
-    # The average tick sits on top of a magenta bar: a white edge under the dark tick keeps it visible (contrast)
+    # The average tick sits on top of a red bar: a white edge under the dark tick keeps it visible (contrast)
     tick_base = alt.Chart(compare).encode(x="average:Q", y=alt.Y("stat:N", sort=order))
     ticks = tick_base.mark_tick(color="white", thickness=6, size=22) + tick_base.mark_tick(color=REF, thickness=2.5, size=22)
     compare["label"] = [f"{v:.0f} (avg {a:.0f})" for v, a in zip(compare["value"], compare["average"])]
     compare["label_x"] = compare[["value", "average"]].max(axis=1)
     values = alt.Chart(compare).mark_text(align="left", dx=6).encode(
         x="label_x:Q", y=alt.Y("stat:N", sort=order), text="label:N")
-    st.markdown(f"**{p['name']}'s six stats (magenta) vs. the average of all {len(df):,} Pokémon (dark-gray tick)**")
+    st.markdown(f"**{p['name']}'s six stats (red) vs. the average of all {len(df):,} Pokémon (dark-gray tick)**")
     st.altair_chart(clean((bars + ticks + values).properties(height=230)), width="stretch")
 
 
@@ -166,7 +166,7 @@ if lookup is not None:
                      + f" · Gen {lookup['generation']}  \nBase Stat Total **{lookup['base_stat_total']}**"
                      f" (rank {rank} of {len(df):,})")
         if lookup_in_view:
-            st.caption("Marked in magenta on the charts.")
+            st.caption("Marked in red on the charts.")
         else:
             st.caption("Hidden by your filters, so it is not marked on the charts.")
 
@@ -179,7 +179,7 @@ st.sidebar.markdown(
     "**How to explore**  \n"
     "• Click a point on the **trend line** to pick a generation  \n"
     "• Click a bar in the **distribution** or **type** chart  \n"
-    "• Drag a box on the **scatter plot**; click one dot to mark that Pokémon in magenta everywhere  \n"
+    "• Drag a box on the **scatter plot**; click one dot to mark that Pokémon in red everywhere  \n"
     "Every chart, the KPIs and Top 10 follow all of your picks."
 )
 
@@ -191,7 +191,7 @@ KEYS = {"trend": f"trend_{v}", "hist": f"hist_{v}_{stat}", "scatter": f"scatter_
 
 
 def clear_selection():
-    """Reset every chart selection and the looked-up Pokémon (the magenta marks)."""
+    """Reset every chart selection and the looked-up Pokémon (the red marks)."""
     st.session_state.sel_version += 1
     st.session_state.lookup_name = None
 
@@ -275,11 +275,11 @@ if has_any:
 else:
     status_text = ""  # nothing selected: no status line (the KPI card already says "no clicks yet")
 if lookup is not None:
-    status_text += f" Marked in magenta: **{lookup_name}**."
+    status_text += f" Marked in red: **{lookup_name}**."
 if status_text:
     status.markdown(status_text.strip())
 clear.button("Clear selection", on_click=clear_selection, disabled=not (has_any or lookup is not None), width="stretch",
-             help="Clears all chart selections and the magenta mark.")
+             help="Clears all chart selections and the red mark.")
 
 # ---------- KPI row: numbers for the current selection, compared with everything in view
 n_sel, n_view = len(linked), len(view)
@@ -431,7 +431,7 @@ with row1_right:
     st.caption(f"Each bar covers {step} points of {stat_label} (e.g. {_ex}–{_ex + step - 1}); "
                f"its height is how many Pokémon fall in that range."
                + (" Orange = your selection; faint gray = all Pokémon in view, for comparison." if filtered else "")
-               + (f" Magenta line = {lookup_name}." if lookup_in_view else ""))
+               + (f" Red line = {lookup_name}." if lookup_in_view else ""))
 
 # ---------- Group 2 (Gestalt: proximity + common region): which types are built for attack or defense?
 st.subheader("How do types differ: attack vs. defense, and overall strength?")
@@ -495,7 +495,7 @@ with row2_left:
                     on_select=mark_clicked_dot, key=KEYS["scatter"], width="stretch")
     st.caption("Above the dashed line: defense > attack. Below it: attack > defense. "
                "On the line: equal."
-               + (f" Magenta ring = {lookup_name}." if lookup_in_view else ""))
+               + (f" Red ring = {lookup_name}." if lookup_in_view else ""))
 
 with row2_right:
     src = view[others("type")]
@@ -512,7 +512,7 @@ with row2_right:
     bars.loc[bars["is_me"], "color"] = LOOKUP
     bars["label"] = [("✓ " if p else "") + (f"{s:.0f} · n={n}" if n else "n=0")
                      for p, s, n in zip(bars["picked"], bars["shown"], bars["n"])]
-    if lookup is not None:  # name the looked-up Pokémon next to its type (magenta bar and magenta text)
+    if lookup is not None:  # name the looked-up Pokémon next to its type (red bar and red text)
         bars.loc[bars["is_me"], "label"] += f"  ← {lookup['name']}"
     bars["label_x"] = bars[["shown", "avg_all"]].max(axis=1).fillna(0)
     pick_type = alt.selection_point(name="pick_type", fields=["primary_type"], on="click")
@@ -541,7 +541,7 @@ with row2_right:
     st.altair_chart(clean(chart.properties(height=alt.Step(22))),
                     on_select="rerun", key=KEYS["types"], width="stretch")
     bar_note = ((" Dark-gray tick = the type average for all Pokémon in view, for comparison." if filtered else "")
-                + (f" Magenta bar = {lookup_name}'s type." if lookup is not None else ""))
+                + (f" Red bar = {lookup_name}'s type." if lookup is not None else ""))
     if bar_note:
         st.caption(bar_note.strip())
 
