@@ -427,7 +427,9 @@ with row1_right:
     chart_title(f"Distribution: how many Pokémon at each {stat_label}", help="Click a bar to select a range.")
     st.altair_chart(clean(chart.properties(height=260)),
                     on_select="rerun", key=KEYS["hist"], width="stretch")
-    st.caption("Each bar = how many Pokémon fall in that range."
+    _ex = int(view[stat].median() // step * step) if len(view) else 0
+    st.caption(f"Each bar covers {step} points of {stat_label} (e.g. {_ex}–{_ex + step - 1}); "
+               f"its height is how many Pokémon fall in that range."
                + (" Orange = your selection; faint gray = all Pokémon in view, for comparison." if filtered else "")
                + (f" Magenta line = {lookup_name}." if lookup_in_view else ""))
 
