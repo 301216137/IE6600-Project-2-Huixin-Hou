@@ -10,7 +10,7 @@ IE 6600 Project 2: an interactive Streamlit dashboard of all 1,025 Pokémon (Gen
 2. Which types are built for attack versus defense?
 
 ## What the dashboard shows
-- **KPI row:** Pokémon selected, average of the chosen stat, share that lean defensive, strongest Pokémon.
+- **KPI row:** Pokémon selected, average of the chosen stat, strongest Pokémon.
 - **Trend:** average stat by generation (release year).
 - **Distribution:** how many Pokémon fall in each stat range.
 - **Relationship:** total attack (Attack + Sp. Atk) vs. total defense (Defense + Sp. Def), one dot per Pokémon.
@@ -20,10 +20,14 @@ IE 6600 Project 2: an interactive Streamlit dashboard of all 1,025 Pokémon (Gen
 ## Interaction
 - **Filters** decide which Pokémon are in view: generation range, primary types and the Legendary/Mythical toggle.
 - **Stat to compare** switches the measure used by the trend, distribution, type chart, KPIs and Top 10.
-- **Look up a Pokémon** does not filter: it marks one Pokémon in red on every chart and opens its details on demand, keeping the current view.
+- **Look up a Pokémon** does not filter: it marks one Pokémon in magenta on every chart (Top 10 included) and opens its details on demand, keeping the current view.
 - Brushing and linking: click a generation point, a histogram bar or a type bar, or drag a box on the scatter plot; every other chart, the KPIs and the Top 10 follow.
-- Clicking a single dot marks that Pokémon in red on every chart.
+- Clicking a single dot marks that Pokémon in magenta on every chart.
+- **Clear selection** resets every chart selection and the magenta mark.
 - Data is loaded once and cached with `@st.cache_data`.
+
+## Colors
+Blue = all Pokémon in view, ochre orange = your selection, magenta = the Pokémon you looked up. All three are colorblind-safe (ColorBrewer) and at least 3:1 against the white background.
 
 ## Data
 - Source: [PokeAPI](https://pokeapi.co), pulled and cleaned in `Huixin_Hou_IE6600_Project2_Data_Pipeline.ipynb`.
