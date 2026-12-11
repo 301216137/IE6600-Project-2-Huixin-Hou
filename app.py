@@ -328,7 +328,6 @@ def mark_color(selected, picked_any):
 
 # ---------- Group 1 (Gestalt: proximity + common region): how strong are Pokémon, and has it changed?
 st.subheader("How strong are Pokémon, and has that changed over time?")
-st.space("small")  # a little air between each group title and its charts
 row1 = st.container(border=True)
 row1_left, row1_right = row1.columns(2, gap="large")
 
@@ -436,7 +435,6 @@ with row1_right:
 
 # ---------- Group 2 (Gestalt: proximity + common region): which types are built for attack or defense?
 st.subheader("How do types differ: attack vs. defense, and overall strength?")
-st.space("small")  # a little air between each group title and its charts
 row2 = st.container(border=True)
 row2_left, row2_right = row2.columns(2, gap="large")
 CHART_H = 400
@@ -549,7 +547,6 @@ with row2_right:
 
 # ---------- Group 3: details on demand, the Top 10 of the selection, at the end of the page
 st.subheader(f"Top 10 by {stat_label} in {'your selection' if has_any else 'the current view'}")
-st.space("small")  # a little air between each group title and its charts
 with st.container(border=True):
     if linked.empty:
         st.info("No Pokémon pass all of your selections. Press Clear selection.")
