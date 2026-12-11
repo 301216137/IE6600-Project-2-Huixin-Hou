@@ -411,8 +411,8 @@ with row1_right:
         if not low.empty and not high.empty:
             peaks = pd.concat([low.nlargest(1, "count"), high.nlargest(1, "count")])
             peaks["mid"] = peaks["bin_start"] + step / 2
-            peaks["note"] = [f"≈{peaks['bin_start'].iloc[0]:.0f}\nmostly first stages",
-                             f"≈{peaks['bin_start'].iloc[1]:.0f}\nmostly final forms"]
+            peaks["note"] = [f"≈{peaks['bin_start'].iloc[0]:.0f}",
+                             f"≈{peaks['bin_start'].iloc[1]:.0f}"]
             chart = chart + alt.Chart(peaks).mark_text(dy=-22, lineBreak="\n", fontSize=13, color=TEXT).encode(
                 x=alt.X("mid:Q", scale=alt.Scale(domain=[lo, hi])), y=y_cnt, text="note:N")
     filtered = any(active[k] for k in ("gen", "type", "box"))
