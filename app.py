@@ -249,7 +249,7 @@ st.title("What Makes a Pokémon Strong?")
 st.markdown(
     # the intro is the first thing people read: larger text (19px) and roomier lines than body text
     "<p style='font-size:1.2rem; line-height:1.65; margin-bottom:0'>"
-    "This dashboard uses PokeAPI data on all 1,025 Pokémon from Generations 1–9 (1996–2022). "
+    "This dashboard covers all 1,025 Pokémon from Generations 1–9 (1996–2022). "
     "It helps players find Pokémon for offensive or defensive roles when building a team. "
     "You can compare Pokémon strength across generations and see which primary types lean toward "
     "attack or defense.</p>",
@@ -591,10 +591,13 @@ with st.container(border=True):
 # ---------- Closing takeaway (narrative)
 st.header("Takeaway")
 st.markdown(
-    "Across all 1,025 Pokémon, the average Base Stat Total rose from 408 in Generation 1 to "
-    "457 in Generation 9 (about 12%), with a low of 404 in Generation 3. "
-    "Fire Pokémon mostly sit below the dashed line (more attack than defense), while Steel Pokémon mostly sit above it. "
-    "When building a team, drag a box in the scatter plot’s upper left to find defensive candidates "
-    "or in the lower right to find offensive candidates."
+    "Overall, the average Base Stat Total increased from 408 in Generation 1 to 457 in Generation 9, "
+    "despite a dip to 404 in Generation 3.\n\n"
+    "However, Pokémon with similar Base Stat Totals can have different strengths. For example, most Fire Pokémon "
+    "have more attack than defense, while most Steel Pokémon have more defense than attack.\n\n"
+    "These differences matter when building a team. Some team members need high Speed, while others need "
+    "strong defense. The best choice depends on the role each Pokémon plays.\n\n"
+    "To find a suitable Pokémon, use the sidebar filters to select a primary type and choose the stat that "
+    "matters most for that role, such as HP or Speed."
 )
 st.caption(f"Data: PokeAPI (pokeapi.co), Generations 1–9. Sprites: PokéAPI Sprites. Loaded from {source}.")
